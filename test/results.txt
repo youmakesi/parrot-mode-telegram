@@ -1,0 +1,53 @@
+PASS doGet returns alive
+PASS doPost returns ok
+PASS /start welcome
+
+Private chat replies:
+  #1        "🦜 hello parrot 1"
+  #2        "🦜 hello parrot 2"
+  #3        "🦜 hello parrot 3"
+  #4 [HINT] "🦜 hello parrot 4\n\n✨ Want me to actually talk back? Try free AI chat, voices and images at https://perchance.org/parrot-mode or preview it on GitHub: https://youmakesi.github.io/parrot-mode/"
+  #5        "🦜 hello parrot 5"
+  #6        "🦜 hello parrot 6"
+  #7 [HINT] "🦜 hello parrot 7\n\n🦜 Psst, want a more interactive experience? The free AI features are waiting at https://perchance.org/parrot-mode (preview on GitHub: https://youmakesi.github.io/parrot-mode/)"
+  #8        "🦜 hello parrot 8"
+  #9        "🦜 hello parrot 9"
+  #10        "🦜 hello parrot 10"
+  #11 [HINT] "🦜 hello parrot 11\n\n🎙️ I can only repeat you here, but AI chat, voices and images are free at https://perchance.org/parrot-mode or on the GitHub preview: https://youmakesi.github.io/parrot-mode/"
+  #12        "🦜 hello parrot 12"
+PASS echo verbatim with 🦜 prefix and reply_to_message_id on all 12
+PASS link previews disabled
+  hints at replies 4, 7, 11  gaps 4, 3, 4
+PASS hints every 3 or 4 replies
+PASS both gap sizes 3 and 4 occur
+PASS hints rotate through variants
+PASS hints link Perchance and GitHub
+PASS duplicate update_id ignored (3 deliveries, 1 reply)  replies=1
+PASS group /start@parrot_mode_bot welcome
+
+Group replies:
+  #1        "🦜 @parrot_mode_bot polly 1"
+  #2        "🦜 @parrot_mode_bot polly 2"
+  #3        "🦜 @parrot_mode_bot polly 3"
+  #4 [HINT] "🦜 @parrot_mode_bot polly 4\n\n✨ Want me to actually talk back? Try free AI chat, voices and images at https://perchance.org/parrot-mode or preview it on GitHub: https://youmakesi.github.io/parrot-mode/"
+  #5        "🦜 @parrot_mode_bot polly 5"
+  #6        "🦜 @parrot_mode_bot polly 6"
+  #7        "🦜 @parrot_mode_bot polly 7"
+  #8 [HINT] "🦜 @parrot_mode_bot polly 8\n\n🦜 Psst, want a more interactive experience? The free AI features are waiting at https://perchance.org/parrot-mode (preview on GitHub: https://youmakesi.github.io/parrot-mode/)"
+PASS group echoes go to the group chat with reply
+  hints at replies 4, 8  gaps 4, 4
+PASS group hints every 3 or 4 replies
+PASS sticker gets non-text reply
+PASS messages from bots ignored
+PASS service message (bot joined) ignored
+PASS edited_message update ignored
+PASS wrong ?s= returns ok
+PASS missing or wrong ?s= dropped when WEBHOOK_SECRET set  replies=0
+PASS correct ?s= accepted
+PASS no check when WEBHOOK_SECRET unset
+{"ok":true,"result":{}}
+PASS setWebhook appends ?s=WEBHOOK_SECRET
+{"ok":true,"result":{}}
+PASS deleteWebhook calls deleteWebhook
+
+ALL PASSED
