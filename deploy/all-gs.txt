@@ -18,7 +18,6 @@ function getProp_(name) {
 function getToken_() {
   return getProp_('TELEGRAM_BOT_TOKEN');
 }
-
 // ===== Telegram.gs =====
 // Telegram.gs: thin Telegram Bot API client over UrlFetchApp.
 
@@ -58,7 +57,14 @@ function sendMessage_(chatId, text, replyToId) {
   return tgCall_('sendMessage', payload);
 }
 
-// Run from the Apps Script editor after deploying the web app.
+// Polling helpers. getUpdates only works while no webhook is set.
+function getUpdates_(payload) {
+  return tgCall_('getUpdates', payload);
+}
+
+// Webhook mode (legacy): Apps Script answers Telegram's POST with a 302, so
+// Telegram keeps retrying and later messages queue up. Use installPolling in Poll.gs instead.
+// Run from the Apps Script editor.
 // Reads WEB_APP_URL (the /exec URL) and optional WEBHOOK_SECRET from Script Properties.
 function setWebhook() {
   var url = getProp_('WEB_APP_URL');
@@ -78,8 +84,12 @@ function setWebhook() {
   return result;
 }
 
+function deleteWebhook_() {
+  return tgCall_('deleteWebhook', { drop_pending_updates: false });
+}
+
 function deleteWebhook() {
-  var result = tgCall_('deleteWebhook', { drop_pending_updates: false });
+  var result = deleteWebhook_();
   console.log(JSON.stringify(result));
   return result;
 }
@@ -89,7 +99,6 @@ function getWebhookInfo() {
   console.log(JSON.stringify(result));
   return result;
 }
-
 // ===== Hints.gs =====
 // Hints.gs: per-chat reply counter and rotating hints.
 
@@ -133,14 +142,16 @@ function nextHint_(chatId) {
   saveHintState_(chatId, state);
   return hint;
 }
-
 // ===== Main.gs =====
 // Main.gs: web app entry points and update handling.
+// The bot runs in polling mode (Poll.gs). doPost is kept only as a harmless
+// fallback and does nothing once the webhook has been removed.
 
 function doGet(e) {
   return ContentService.createTextOutput('Parrot Mode bot is alive');
 }
 
+// Harmless fallback: always answers 'ok'. Telegram no longer posts here in polling mode.
 function doPost(e) {
   try {
     if (secretOk_(e) && e && e.postData && e.postData.contents) {
@@ -161,7 +172,7 @@ function secretOk_(e) {
   return given === secret;
 }
 
-// Telegram retries updates after Apps Script answers with a 302, so skip seen update_ids.
+// Skip update_ids that were already seen (webhook retries, or overlap between modes).
 function isDuplicate_(updateId) {
   if (updateId === undefined || updateId === null) return false;
   var cache = CacheService.getScriptCache();
@@ -202,4 +213,76 @@ function isServiceMessage_(msg) {
   return !!(msg.new_chat_members || msg.left_chat_member || msg.group_chat_created ||
     msg.migrate_to_chat_id || msg.migrate_from_chat_id || msg.new_chat_title || msg.pinned_message);
 }
+// ===== Poll.gs =====
+// Poll.gs: polling mode (the active mode). Apps Script web apps answer Telegram's
+// POST with a 302, so Telegram treats webhook deliveries as failed and keeps
+// retrying the oldest update. Polling avoids that: a 1 minute trigger calls
+// getUpdates. Telegram and getUpdates cannot both be active, so installPolling
+// removes the webhook first.
 
+// Runs every minute from the trigger. Fetches new updates and answers them.
+function pollUpdates() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(0)) return;
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var offset = Number(props.getProperty('TG_OFFSET') || 0);
+    var payload = { timeout: 0, limit: 50, allowed_updates: ['message'] };
+    if (offset > 0) payload.offset = offset;
+
+    var res = getUpdates_(payload);
+    if (!res || !res.ok || !Array.isArray(res.result)) return;
+
+    var handled = 0;
+    for (var i = 0; i < res.result.length; i++) {
+      var update = res.result[i];
+      try {
+        if (!isDuplicate_(update.update_id)) handleUpdate_(update);
+        handled++;
+      } catch (err) {
+        console.error('pollUpdates update ' + update.update_id + ' error: ' + err);
+      }
+      // Advance past this update even if handling failed, so one bad update
+      // cannot block the queue, and a later crash does not replay it.
+      props.setProperty('TG_OFFSET', String(update.update_id + 1));
+    }
+    if (handled) console.log('pollUpdates handled ' + handled + ' update(s)');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Run once from the Apps Script editor to switch the bot to polling.
+// Removes the webhook (keeps pending messages), replaces any old pollUpdates
+// trigger with a new 1 minute trigger, then polls once right away.
+function installPolling() {
+  var removed = deleteWebhook_({ drop_pending_updates: false });
+  console.log('deleteWebhook: ' + JSON.stringify(removed));
+  var old = removePollTriggers_();
+  ScriptApp.newTrigger('pollUpdates').timeBased().everyMinutes(1).create();
+  console.log('pollUpdates trigger created (removed ' + old + ' old trigger(s))');
+  pollUpdates();
+  var info = getWebhookInfo();
+  console.log('getWebhookInfo url set: ' + !!(info && info.result && info.result.url) +
+    ', pending: ' + (info && info.result ? info.result.pending_update_count : '?'));
+  return { webhookRemoved: !!(removed && removed.ok) };
+}
+
+// Run from the Apps Script editor to stop polling.
+function uninstallPolling() {
+  var n = removePollTriggers_();
+  console.log('uninstallPolling removed ' + n + ' trigger(s)');
+  return n;
+}
+
+function removePollTriggers_() {
+  var triggers = ScriptApp.getProjectTriggers();
+  var n = 0;
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'pollUpdates') {
+      ScriptApp.deleteTrigger(triggers[i]);
+      n++;
+    }
+  }
+  return n;
+}

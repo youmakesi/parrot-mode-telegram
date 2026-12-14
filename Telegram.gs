@@ -36,7 +36,14 @@ function sendMessage_(chatId, text, replyToId) {
   return tgCall_('sendMessage', payload);
 }
 
-// Run from the Apps Script editor after deploying the web app.
+// Polling helpers. getUpdates only works while no webhook is set.
+function getUpdates_(payload) {
+  return tgCall_('getUpdates', payload);
+}
+
+// Webhook mode (legacy): Apps Script answers Telegram's POST with a 302, so
+// Telegram keeps retrying and later messages queue up. Use installPolling in Poll.gs instead.
+// Run from the Apps Script editor.
 // Reads WEB_APP_URL (the /exec URL) and optional WEBHOOK_SECRET from Script Properties.
 function setWebhook() {
   var url = getProp_('WEB_APP_URL');
@@ -56,8 +63,12 @@ function setWebhook() {
   return result;
 }
 
+function deleteWebhook_() {
+  return tgCall_('deleteWebhook', { drop_pending_updates: false });
+}
+
 function deleteWebhook() {
-  var result = tgCall_('deleteWebhook', { drop_pending_updates: false });
+  var result = deleteWebhook_();
   console.log(JSON.stringify(result));
   return result;
 }

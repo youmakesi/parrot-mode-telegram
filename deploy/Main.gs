@@ -1,9 +1,12 @@
 // Main.gs: web app entry points and update handling.
+// The bot runs in polling mode (Poll.gs). doPost is kept only as a harmless
+// fallback and does nothing once the webhook has been removed.
 
 function doGet(e) {
   return ContentService.createTextOutput('Parrot Mode bot is alive');
 }
 
+// Harmless fallback: always answers 'ok'. Telegram no longer posts here in polling mode.
 function doPost(e) {
   try {
     if (secretOk_(e) && e && e.postData && e.postData.contents) {
@@ -24,7 +27,7 @@ function secretOk_(e) {
   return given === secret;
 }
 
-// Telegram retries updates after Apps Script answers with a 302, so skip seen update_ids.
+// Skip update_ids that were already seen (webhook retries, or overlap between modes).
 function isDuplicate_(updateId) {
   if (updateId === undefined || updateId === null) return false;
   var cache = CacheService.getScriptCache();

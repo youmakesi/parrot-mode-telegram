@@ -49,5 +49,37 @@ PASS no check when WEBHOOK_SECRET unset
 PASS setWebhook appends ?s=WEBHOOK_SECRET
 {"ok":true,"result":{}}
 PASS deleteWebhook calls deleteWebhook
+deleteWebhook: {"ok":true,"result":{}}
+pollUpdates trigger created (removed 1 old trigger(s))
+pollUpdates handled 3 update(s)
+{"ok":true,"result":{"url":"","pending_update_count":3}}
+getWebhookInfo url set: false, pending: 3
+PASS installPolling deletes webhook with drop_pending_updates false
+PASS installPolling replaces old pollUpdates triggers with one 1-minute trigger
+PASS installPolling keeps other triggers
+PASS installPolling answers pending messages at once  replies=3
+PASS pending messages answered in order
+PASS offset saved as last update_id + 1  TG_OFFSET=5004
+PASS getUpdates uses timeout 0, limit 50, allowed_updates [message]
+PASS lock released after polling
+pollUpdates handled 2 update(s)
+PASS next poll answers the newer messages  replies=2
+PASS next poll sends the stored offset
+PASS offset advances again  TG_OFFSET=5006
+PASS empty poll sends nothing
+PASS pollUpdates returns when lock is busy
+pollUpdates handled 1 update(s)
+PASS pollUpdates runs once the lock is free
+pollUpdates handled 2 update(s)
+PASS dedupe skips update already handled by doPost, answers the next  replies=1
+PASS offset advances past deduped update  TG_OFFSET=5009
+pollUpdates handled 1 update(s)
+PASS error in one update is caught and later update still answered  replies=1
+PASS offset advances past failed update  TG_OFFSET=5011
+PASS failed update is not replayed
+PASS lock released after error
+PASS doPost still returns ok
+uninstallPolling removed 1 trigger(s)
+PASS uninstallPolling removes pollUpdates triggers only
 
 ALL PASSED
