@@ -23,6 +23,11 @@ function tgCall_(method, payload) {
   }
 }
 
+// Shows the "typing..." indicator in the chat while the reply is prepared.
+function sendTyping_(chatId) {
+  return tgCall_('sendChatAction', { chat_id: chatId, action: 'typing' });
+}
+
 function sendMessage_(chatId, text, replyToId) {
   var payload = {
     chat_id: chatId,

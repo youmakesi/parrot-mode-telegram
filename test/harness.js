@@ -150,13 +150,13 @@ check('group hints every 3 or 4 replies', gGaps.length >= 2 && gGaps.every(g => 
 
 // 5. Non-text, bot sender, service message
 before = sent.length;
-post({ message_id: ++mid, from: user, chat: { id: A, type: 'private' }, sticker: { emoji: '🦜' } });
+post({ message_id: ++mid, from: user, chat: { id: A, type: 'private' }, sticker: { emoji: '🦜' } }, { s: props.WEBHOOK_SECRET });
 check('sticker gets non-text reply', sent.length === before + 1 && sent[sent.length - 1].text.split('\n\n')[0] === '🦜 Squawk! I only repeat words.');
 before = sent.length;
 post(text(A, 'I am a bot', 'private', bot));
 check('messages from bots ignored', sent.length === before);
 before = sent.length;
-post({ message_id: ++mid, from: user, chat: { id: G, type: 'supergroup' }, new_chat_members: [bot] });
+post({ message_id: ++mid, from: user, chat: { id: G, type: 'supergroup' }, new_chat_members: [bot] }, { s: props.WEBHOOK_SECRET });
 check('service message (bot joined) ignored', sent.length === before);
 before = sent.length;
 check('edited_message update ignored', post(undefined) === 'ok' && sent.length === before);
@@ -186,6 +186,29 @@ check('setWebhook appends ?s=WEBHOOK_SECRET', hookCall.method === 'setWebhook' &
 ctx.deleteWebhook();
 check('deleteWebhook calls deleteWebhook', hookCall.method === 'deleteWebhook');
 
+
+// 7b. Typing indicator: sendChatAction "typing" goes out before each reply
+const T = 888;
+function actionsSince(n) { return apiCalls.slice(n).filter(c => c.method === 'sendChatAction' || c.method === 'sendMessage').map(c => c.method + (c.method === 'sendChatAction' ? ':' + c.body.action + ':' + c.body.chat_id : '')); }
+apiCalls.length = 0;
+post(text(T, '/start'), { s: props.WEBHOOK_SECRET });
+check('/start sends typing before the welcome', actionsSince(0).join('|') === 'sendChatAction:typing:' + T + '|sendMessage', actionsSince(0).join('|'));
+apiCalls.length = 0;
+post(text(T, 'typing please'), { s: props.WEBHOOK_SECRET });
+check('text message sends typing before the echo', actionsSince(0).join('|') === 'sendChatAction:typing:' + T + '|sendMessage', actionsSince(0).join('|'));
+apiCalls.length = 0;
+post({ message_id: ++mid, from: user, chat: { id: T, type: 'private' }, sticker: { emoji: '🦜' } }, { s: props.WEBHOOK_SECRET });
+check('non-text message sends typing before the reply', actionsSince(0).join('|') === 'sendChatAction:typing:' + T + '|sendMessage', actionsSince(0).join('|'));
+apiCalls.length = 0;
+post(text(T, 'bot talk', 'private', bot), { s: props.WEBHOOK_SECRET });
+post({ message_id: ++mid, from: user, chat: { id: T, type: 'supergroup' }, new_chat_members: [bot] }, { s: props.WEBHOOK_SECRET });
+post(undefined, { s: props.WEBHOOK_SECRET });
+check('no typing for bot senders, service messages or non-message updates', !apiCalls.some(c => c.method === 'sendChatAction' || c.method === 'sendMessage'));
+apiCalls.length = 0;
+post(text(T, 'dup one'), { s: props.WEBHOOK_SECRET }, 434343);
+apiCalls.length = 0;
+post(text(T, 'dup one'), { s: props.WEBHOOK_SECRET }, 434343);
+check('no typing for a duplicate update_id', apiCalls.length === 0 || !apiCalls.some(c => c.method === 'sendChatAction'), actionsSince(0).join('|'));
 
 // 8. Polling mode
 const P = 777;

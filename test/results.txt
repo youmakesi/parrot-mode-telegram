@@ -49,6 +49,11 @@ PASS no check when WEBHOOK_SECRET unset
 PASS setWebhook appends ?s=WEBHOOK_SECRET
 {"ok":true,"result":{}}
 PASS deleteWebhook calls deleteWebhook
+PASS /start sends typing before the welcome  sendChatAction:typing:888|sendMessage
+PASS text message sends typing before the echo  sendChatAction:typing:888|sendMessage
+PASS non-text message sends typing before the reply  sendChatAction:typing:888|sendMessage
+PASS no typing for bot senders, service messages or non-message updates
+PASS no typing for a duplicate update_id
 deleteWebhook: {"ok":true,"result":{}}
 pollUpdates trigger created (removed 1 old trigger(s))
 pollUpdates handled 3 update(s)

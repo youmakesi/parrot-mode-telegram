@@ -22,6 +22,7 @@ This repo is a Google Apps Script project. It runs in polling mode: a time trigg
 - Text messages get a parrot emoji and the same text back, as a reply to the original message (reply_to_message_id).
 - Stickers, photos and other non-text messages get "🦜 Squawk! I only repeat words."
 - /start (or /start@parrot_mode_bot in groups) gets a short welcome that mentions the free AI on Perchance. The welcome does not count toward hints.
+- Before each reply (including /start and non-text replies) the bot sends sendChatAction "typing", so the chat shows "typing..." while the reply is prepared. Ignored messages and duplicate updates get no typing indicator.
 - Messages from other bots and group service messages (joins, leaves, title changes) are ignored.
 - Hints: each chat has its own counter, kept in CacheService for 6 hours. After a random 3 or 4 replies the reply gets a hint on a new paragraph, picked in rotation from 4 variants. Link previews are disabled.
 - Polling is the active mode. Apps Script web apps answer Telegram's POST with a 302 redirect, so in webhook mode Telegram treated every delivery as failed, kept retrying the oldest update, and newer messages queued behind it. Polling avoids this.

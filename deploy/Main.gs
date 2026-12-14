@@ -45,6 +45,10 @@ function handleUpdate_(update) {
   var chatId = msg.chat.id;
   var text = typeof msg.text === 'string' ? msg.text : '';
 
+  // Service messages get no reply, so no typing indicator either.
+  if (!text && isServiceMessage_(msg)) return;
+  sendTyping_(chatId);
+
   if (/^\/start(@\w+)?(\s|$)/.test(text)) {
     sendMessage_(chatId, CONFIG.WELCOME, msg.message_id);
     return;
@@ -53,8 +57,6 @@ function handleUpdate_(update) {
   var reply;
   if (text) {
     reply = CONFIG.PREFIX + text;
-  } else if (isServiceMessage_(msg)) {
-    return;
   } else {
     reply = CONFIG.NON_TEXT;
   }

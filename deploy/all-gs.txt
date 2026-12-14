@@ -44,6 +44,11 @@ function tgCall_(method, payload) {
   }
 }
 
+// Shows the "typing..." indicator in the chat while the reply is prepared.
+function sendTyping_(chatId) {
+  return tgCall_('sendChatAction', { chat_id: chatId, action: 'typing' });
+}
+
 function sendMessage_(chatId, text, replyToId) {
   var payload = {
     chat_id: chatId,
@@ -190,6 +195,10 @@ function handleUpdate_(update) {
   var chatId = msg.chat.id;
   var text = typeof msg.text === 'string' ? msg.text : '';
 
+  // Service messages get no reply, so no typing indicator either.
+  if (!text && isServiceMessage_(msg)) return;
+  sendTyping_(chatId);
+
   if (/^\/start(@\w+)?(\s|$)/.test(text)) {
     sendMessage_(chatId, CONFIG.WELCOME, msg.message_id);
     return;
@@ -198,8 +207,6 @@ function handleUpdate_(update) {
   var reply;
   if (text) {
     reply = CONFIG.PREFIX + text;
-  } else if (isServiceMessage_(msg)) {
-    return;
   } else {
     reply = CONFIG.NON_TEXT;
   }
